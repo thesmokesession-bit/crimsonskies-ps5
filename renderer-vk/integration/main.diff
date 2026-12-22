@@ -1,0 +1,22 @@
+--- a/src/game/main.c
++++ b/src/game/main.c
+@@ -51,6 +51,9 @@
+ 
+ #include <xbox/xboxrecomp.h>
+ #include <keyboard.h>   /* xbox_InputKeySet, XBOX_VK_* */
++#ifdef CS_RENDERER_VK
++#  include "cs_vk.h"    /* renderer-vk/integration: RECOMP_RENDERER=vk */
++#endif
+ 
+ /* ── Guest register file (defined by the runtime) ─────────────────────────
+  *
+@@ -1307,6 +1310,9 @@
+ 
+     /* Hand the guest to the window when asked (RECOMP_FB_WINDOW); headless
+      * otherwise, which is how every measurement so far was taken. */
++#ifdef CS_RENDERER_VK
++    cs_vk_init_from_env();
++#endif
+     return xbox_HostWindowMain(run_guest);
+ }
+ 

@@ -1,0 +1,43 @@
+--- a/src/game/CMakeLists.txt
++++ b/src/game/CMakeLists.txt
+@@ -15,6 +15,28 @@
+ 
+ target_link_libraries(crimsonskies PRIVATE xboxrecomp)
+ 
++# Vulkan NV2A back end (renderer-vk), used at run time with RECOMP_RENDERER=vk.
++option(CS_RENDERER_VK "Build the Vulkan NV2A back end (RECOMP_RENDERER=vk)" OFF)
++if(CS_RENDERER_VK)
++    set(CS_VK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../renderer-vk")
++    target_sources(crimsonskies PRIVATE
++        ${CS_VK_DIR}/integration/cs_vk.c
++        ${CS_VK_DIR}/nv2a_backend_vk.c
++        ${CS_VK_DIR}/nv2a_vk_device.c
++        ${CS_VK_DIR}/nv2a_vk_present.c)
++    target_include_directories(crimsonskies PRIVATE
++        ${CS_VK_DIR} ${CS_VK_DIR}/shaders ${CS_VK_DIR}/integration
++        ${XBOXRECOMP_DIR}/src/kernel)
++    target_compile_definitions(crimsonskies PRIVATE CS_RENDERER_VK)
++    if(PS5_PORT_DIR)
++        # ps5/ps5-vk.cmake: Vulkan is RADV, linked whole by ps5/link-vk.sh.
++        target_include_directories(crimsonskies PRIVATE "$ENV{RADV_ROOT}/include")
++    else()
++        find_package(Vulkan REQUIRED)
++        target_link_libraries(crimsonskies PRIVATE Vulkan::Vulkan)
++    endif()
++endif()
++
+ target_include_directories(crimsonskies PRIVATE
+     ${CMAKE_CURRENT_SOURCE_DIR}
+     ${CMAKE_CURRENT_SOURCE_DIR}/recomp/gen
+--- a/ps5/ps5-vk.cmake
++++ b/ps5/ps5-vk.cmake
+@@ -148,6 +148,9 @@
+ # ps5-support.c: the log file, the console's environment, the process's end.
+ # ps5-libc.c: the libc functions the console's C library lacks (fnmatch, timegm,
+ #             explicit_bzero) -- the toolkit calls all three.
++# The console has no other renderer: build the Vulkan back end (src/game/CMakeLists.txt).
++set(CS_RENDERER_VK ON CACHE BOOL "Build the Vulkan NV2A back end" FORCE)
++
+ set(PROSPERO_SUPPORT_SOURCES
+     "${PS5_PORT_DIR}/ps5-posix.c"
+     "${PS5_PORT_DIR}/ps5-support.c"

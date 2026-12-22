@@ -1,0 +1,5 @@
+xboxrecomp:0005-sdl-vulkan-window-on-ws.patch
+crimsonskies-recomp:main.diff
+crimsonskies-recomp:manual.diff
+crimsonskies-recomp:cmake.diff
+crimsonskies-recomp:ps5-support.diff

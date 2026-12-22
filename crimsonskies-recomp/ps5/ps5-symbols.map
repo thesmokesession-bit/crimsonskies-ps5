@@ -1,0 +1,18 @@
+/*
+ * Crimson Skies on the PS5: every symbol stays internal to the executable.
+ *
+ * The ELF the converter takes publishes no application exports, and the linker would
+ * otherwise export a function the title defines in place of a system stub -- the C++
+ * allocation operators, or the libc functions ps5-libc.c replaces (fnmatch, timegm,
+ * explicit_bzero). A definition it exports can be bound by a module the title imports
+ * instead of the title's own, which is a fault that looks unrelated to the overlap.
+ *
+ * Written for this project. The policy is the one ps5-native-app-boilerplate states in
+ * its app-symbols.map (GPL-3.0-or-later, Copyright (C) 2026 BlackBearReloaded), which
+ * is the file ref-jsrf-ps5/ps5/ps5-symbols.map carries: a version script with no
+ * global section, so everything falls into `local`. The text here is not theirs.
+ */
+{
+    local:
+        *;
+};

@@ -1,0 +1,34 @@
+#version 450
+// Test wrapper: nv2a_vsh.glsl on vertex gl_GlobalInvocationID.x, raw outputs and
+// post-program values to an SSBO (vsh_gpu_check.c compares them with the CPU's).
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer VB { uvec4 d[]; } vb;
+layout(std430, binding = 1) writeonly buffer OB { vec4 o[]; } ob;
+layout(push_constant) uniform PC { uint base, nverts, obase; } pc;
+#define VD(i) vb.d[pc.base + (i)]
+#include "nv2a_vsh.glsl"
+void main()
+{
+    uint v = gl_GlobalInvocationID.x, b, k;
+    if (v >= pc.nverts) return;
+    vsh_exec(v);
+    b = pc.obase + v * 20u;
+    ob.o[b + 0u] = R[12];
+    ob.o[b + 1u] = vsh_sat(O[3]);
+    ob.o[b + 2u] = vsh_sat(O[4]);
+    ob.o[b + 3u] = O[5];
+    for (k = 0u; k < 4u; k++) ob.o[b + 4u + k] = O[9u + k];
+    VshV p = vsh_post();
+    ob.o[b + 8u] = p.pos;
+    ob.o[b + 9u] = p.col;
+    ob.o[b + 10u] = p.spec;
+    ob.o[b + 11u] = vec4(p.fog, p.r0, p.cd);
+    ob.o[b + 12u] = vec4(p.uv[0], p.uv[1]);
+    ob.o[b + 13u] = vec4(p.uv[2], p.uv[3]);
+    ob.o[b + 14u] = p.q;
+    for (k = 0u; k < 3u; k++) ob.o[b + 15u + k] = vec4(p.str[k], 0.0);
+    vsh_world(p, v);
+    ob.o[b + 18u] = vec4(p.nrm, 0.0);
+    ob.o[b + 19u] = vec4(p.wpos, 0.0);
+}

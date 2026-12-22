@@ -1,0 +1,514 @@
+[
+ {
+  "start": "0x00073250",
+  "source": "measured: [ICALL] Failed to resolve VA 0x00073250 (MoviePlayer create, vtable-only)"
+ },
+ {
+  "start": "0x00285A64",
+  "source": "measured: [ICALL] Failed to resolve VA 0x00285A64"
+ },
+ {
+  "start": "0x000112BE",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00011399",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001222F",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001264B",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00013B9F",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00014819",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00014C1C",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00014E78",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00014E7B",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00014F7E",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00014F85",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001604F",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001617A",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001718D",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001745F",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000176E7",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000177DA",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000191CF",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000193A6",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00019A29",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001A5DD",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001BE09",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001BFCA",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001D56D",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001D9F7",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001E1CC",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001E83D",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001E8BD",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001F73E",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0001FDAF",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00021A9C",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00023D97",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00023E1B",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0002448F",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00026555",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000271E7",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000271EF",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00027327",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000283A4",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0002851E",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0002884E",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00029E76",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0002B365",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0002E31B",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0002EFB4",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0002FD99",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00030728",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00032CB4",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000343FB",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000377B5",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000378BA",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00038CAC",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0003AC5B",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0003B98B",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0003C838",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0003D07A",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0003D555",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0003DD11",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0003F5FA",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0003F71D",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00040388",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0004613F",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0004BBEB",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0004C1D6",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0004C25B",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0004C25F",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0004FF5A",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0005072C",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0005080D",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0005091F",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00050A3B",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00050BD6",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00050C5F",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000512DF",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00052876",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0005379B",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00059409",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0006117C",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0006556D",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00065E97",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000672FB",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000688A0",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0006C2F4",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00070E64",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00070EC1",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0007E69F",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0007F084",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00085C9E",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00087818",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0009616E",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0009DCF8",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000A0E59",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000A213A",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000AC027",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000AE78E",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000AFA6D",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000B3BFB",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000BD9FA",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000BE497",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000C1AE6",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000C3E85",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000D6CFE",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000DA033",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x000F4A78",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001058CB",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00128EB8",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00130056",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0013F8FE",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0014D607",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0016C2FF",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001824C0",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00183296",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00185110",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001876FD",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0018BFD8",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00190017",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x00190019",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001A0B89",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001A7539",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001B09C4",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001D7775",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001F0D17",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001F50C8",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001F5945",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x001FEDDC",
+  "source": "func_id knows this address and no disassembled function contains it -- a vtable-only function the detector missed"
+ },
+ {
+  "start": "0x0016F010",
+  "source": "measured: [ICALL] Failed to resolve VA 0x0016F010 x18442 in the first mission (prof4 2026-12-03); 83 EC 24 53 55 57 prologue after a 16-byte table"
+ }
+]

@@ -1,0 +1,11 @@
+--- a/ps5/ps5-support.c
++++ b/ps5/ps5-support.c
+@@ -127,6 +127,8 @@
+ 	setenv("CRIMSONSKIES_DIR", g_game_dir, 0);
+ 	setenv("CRIMSONSKIES_SAVE", g_save_dir, 0);
+ 	setenv("TMPDIR", "/app0", 0);
++	setenv("RECOMP_PB_EXEC", "1", 0);      /* the executor feeds the Vulkan back end */
++	setenv("RECOMP_RENDERER", "vk", 0);
+ 	/* Registered first, so it runs last: every handler registered later (by the
+ 	   runtime, by a library, by main) has run by the time this one does. */
+ 	atexit(ps5_end_process);
