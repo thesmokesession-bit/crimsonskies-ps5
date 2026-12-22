@@ -43,6 +43,12 @@ mkdir -p "$TITLE/sce_sys" "$TITLE/sce_module"
 cp -f "$PARAM" "$TITLE/sce_sys/param.json"
 for a in icon0.png pic0.png pic1.png; do [ -f "$HERE/sce_sys/$a" ] && cp -f "$HERE/sce_sys/$a" "$TITLE/sce_sys/"; done   # home-screen art
 cp -f "$EBOOT" "$TITLE/eboot.bin"
+# The updater's CA bundle (ps5_update.c reads /app0/cacert.pem), from PacBrew as SMW's build does.
+if [ -n "${PACBREW:-}" ] && [ -f "$PACBREW/etc/ca-bundle.crt" ]; then
+    cp -f "$PACBREW/etc/ca-bundle.crt" "$TITLE/cacert.pem"
+else
+    echo "WARNING: no \$PACBREW/etc/ca-bundle.crt; the title has no cacert.pem and cannot update itself."
+fi
 chmod +x "$TITLE/eboot.bin"
 
 if [ -f "$LIBC" ]; then
@@ -59,7 +65,7 @@ mkdir -p "$TITLE/ROM" "$TITLE/HD Textures"
 cat > "$TITLE/ROM/README.txt" <<'TXT'
 Put your own copy of Crimson Skies: High Road to Revenge (USA) here:
 either the disc image (.iso) or the extracted disc folder (the one with default.xbe).
-The first launch builds the game from it (a few minutes). After that you can delete it.
+The first launch builds the game from it (this can take up to 20 minutes). After that you can delete it.
 TXT
 cat > "$TITLE/HD Textures/README.txt" <<'TXT'
 Optional HD textures. Put the HD texture files here, or replace this folder

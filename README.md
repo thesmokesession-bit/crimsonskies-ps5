@@ -14,6 +14,7 @@ A native PS5 port of the original Xbox game, built with static recompilation. Th
 - Full-screen widescreen, intros skipped for a fast start
 - In-game settings menu (touchpad)
 - Saves kept in `/data/crimsonskies-ps5/save`, safe across updates
+- Signed automatic updates from GitHub releases
 - Many rendering, audio, controller and stability fixes over a straight port
 
 ## Screenshots
@@ -32,9 +33,21 @@ Coming soon.
 3. Optional: drag the `HD Textures` folder from the HD textures download into `PPSA53021/`, replacing the empty one.
 4. Launch Crimson Skies from your homebrew loader.
 
-The first launch builds the game from your ROM. This takes a few minutes and a notification tells you when it starts and when it is done. Later launches start right away. After the first launch you can delete the file in `ROM/` to free space.
+The first launch builds the game from your ROM. This can take up to 20 minutes and a notification tells you when it starts and when it is done. Later launches start right away. After the first launch you can delete the file in `ROM/` to free space.
 
 If the game is missing or is not the USA release, a notification says so and the app closes. Details are in `PPSA53021/rom-import.log`.
+
+## Updating
+
+The game updates itself. Each time it starts, it checks this repository for a newer release in the background. If there is one, a notification says so and the update downloads while you play. A second notification tells you when it is installed: close the game and start it again to play the new version.
+
+- Updates are signed. The game installs a release only if its signature matches the Crimson Skies release key, so a damaged or tampered download is refused.
+- Updates replace the game's own files (`eboot.bin`, `sce_sys/`, `sce_module/`, `cacert.pem`). Your `ROM/`, `HD Textures/`, the built game in `dump/`, your saves and your settings are never touched.
+- No network, no problem: the check stays silent and the game starts as usual.
+- To turn updates off, add the line `CS_UPDATE=0` to `/data/crimsonskies-ps5/env.txt`.
+- The version is in the log: `PPSA53021/crimsonskies.log` says `crimsonskies: version 1.0.0`.
+
+To update by hand, copy the new `PPSA53021` folder over the old one. Your ROM, HD textures, the built game and your saves stay as they are.
 
 ## Building from source
 

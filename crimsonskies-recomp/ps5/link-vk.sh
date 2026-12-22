@@ -51,7 +51,8 @@ for arg in "$@"; do
 done
 # OpenSSL, which xbox_kernel links for its crypto; added whether or not CMake already
 # named them, since the group below links each archive whole anyway.
-for lib in libcrypto libssl; do
+# curl, minizip, psl and zstd: the updater (ps5_update.c), linked as the SMW PS5 port does.
+for lib in libcrypto libssl libcurl libminizip libpsl libzstd; do
     [[ -f "$PACBREW/lib/$lib.a" ]] && inputs+=("$PACBREW/lib/$lib.a")
 done
 
@@ -76,6 +77,14 @@ stub libSceAgcDriver vendor/ps5/sdk/stubs/agc_driver_canary_link_stub.c
 # shellcheck source=/dev/null
 source "$root/tools/radv-link.sh"
 radv_link_recipe "$root" "$sdk_root" "$archive" || exit 2
+# The updater resolves names through the console's resolver and works around its
+# refusal of close-on-exec on a socket (as the SMW and Frequency PS5 updaters do).
+for i in "${!radv_link_flags[@]}"; do
+    case ${radv_link_flags[$i]} in
+    --defsym=getaddrinfo=*) radv_link_flags[$i]=--defsym=getaddrinfo=cs_ps5_getaddrinfo ;;
+    --defsym=freeaddrinfo=*) radv_link_flags[$i]=--defsym=freeaddrinfo=cs_ps5_freeaddrinfo ;;
+    esac
+done
 # Every symbol stays in the title (ps5-symbols.map): the converter publishes no exports.
 # The arrays radv-link.sh leaves behind may legitimately be empty; `${a[@]+"${a[@]}"}` is
 # the bash-3.2-safe way to expand one (plain "${a[@]}" aborts under `set -u` when empty).

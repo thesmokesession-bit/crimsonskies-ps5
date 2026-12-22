@@ -1316,6 +1316,10 @@ static int run(void)
 
     printf("=== Crimson Skies: High Road to Revenge - static recompilation ===\n");
     printf("entry 0x%08X  game dir \"%s\"\n", CS_ENTRY_POINT, g_game_dir);
+#if defined(__PROSPERO__)
+    {   extern void ps5_update_start(void);   /* ps5/ps5_update.c: signed GitHub updater, one check per start */
+        ps5_update_start(); }
+#endif
 
 #ifndef _WIN32
     if (!install_fault_handler())
