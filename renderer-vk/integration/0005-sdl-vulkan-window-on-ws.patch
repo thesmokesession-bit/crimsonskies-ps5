@@ -1,0 +1,161 @@
+--- a/src/video/fb_present_sdl.c	2026-12-02 00:53:00.212335282 +0000
++++ b/src/video/fb_present_sdl.c	2026-12-02 00:53:00.213785671 +0000
+@@ -36,6 +36,7 @@
+ #if !defined(_WIN32)
+ 
+ #include <SDL.h>
++#include <SDL_vulkan.h>
+ #include <pthread.h>
+ #include <sched.h>
+ #include <stdint.h>
+@@ -269,6 +270,20 @@
+     return e && *e && *e != '0';
+ }
+ 
++/* A Vulkan presenter (the game's renderer-vk glue) takes the window instead
++ * of SDL_Renderer: on_window gets the SDL_Window* on this thread before the
++ * guest starts and returns 1 if it now presents (0 = SDL_Renderer as before);
++ * on_resize gets the new drawable size. */
++static int  (*s_vk_window)(void *sdl_window);
++static void (*s_vk_resize)(int w, int h);
++
++void xbox_HostWindowSetVkHook(int (*on_window)(void *sdl_window),
++                              void (*on_resize)(int w, int h))
++{
++    s_vk_window = on_window;
++    s_vk_resize = on_resize;
++}
++
+ int xbox_HostWindowMain(int (*guest_main)(void))
+ {
+     SDL_Window *win;
+@@ -277,7 +292,7 @@
+     uint32_t tex_bpp = 0;
+     uint64_t shown_seq = 0, t_title = 0, flips_title = 0;
+     const char *e;
+-    int vsync, scale, quit = 0, guest_done = 0, dirty = 1;
++    int vsync, scale, quit = 0, guest_done = 0, dirty = 1, vk = 0;
+     int lw = (int)FB_W, aw = 0, ah = 0;   /* logical (shown) width */
+ 
+     /* Ctrl-C and SIGTERM keep their default meaning; SDL would turn them
+@@ -309,14 +324,17 @@
+     Uint32 window_flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+     if (env_on("RECOMP_FULLSCREEN"))
+         window_flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
++    if (s_vk_window)
++        window_flags |= SDL_WINDOW_VULKAN;
+ 
+     win = SDL_CreateWindow(s_title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                            lw * scale, (int)FB_H * scale,
+                            window_flags);
+-    ren = win ? SDL_CreateRenderer(win, -1,
++    vk = win && s_vk_window && s_vk_window(win);
++    ren = win && !vk ? SDL_CreateRenderer(win, -1,
+                                    vsync ? SDL_RENDERER_PRESENTVSYNC : 0)
+               : NULL;
+-    if (!ren) {
++    if (!ren && !vk) {
+         fprintf(stderr, "  [FBWIN] SDL window/renderer failed (%s); running headless\n",
+                 SDL_GetError());
+         if (win)
+@@ -324,8 +342,11 @@
+         SDL_QuitSubSystem(FBWIN_SDL_SUBSYSTEMS);
+         return guest_main();
+     }
+-    SDL_RenderSetLogicalSize(ren, lw, (int)FB_H);
+-    {
++    if (vk)
++        fprintf(stderr, "  [FBWIN] Vulkan window open; guest runs on a pthread\n");
++    else
++        SDL_RenderSetLogicalSize(ren, lw, (int)FB_H);
++    if (ren) {
+         SDL_RendererInfo ri;
+         if (SDL_GetRendererInfo(ren, &ri) == 0)
+             fprintf(stderr, "  [FBWIN] framebuffer window open (%ux%u, SDL %s renderer,"
+@@ -380,8 +401,15 @@
+                     __atomic_store_n(&s_wake_pending, 0, __ATOMIC_RELEASE);
+                 else if (ev.type == SDL_WINDOWEVENT
+                          && (ev.window.event == SDL_WINDOWEVENT_EXPOSED
+-                             || ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED))
++                             || ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)) {
+                     dirty = 1;
++                    if (vk && s_vk_resize
++                            && ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
++                        int w, h;
++                        SDL_Vulkan_GetDrawableSize(win, &w, &h);
++                        s_vk_resize(w, h);
++                    }
++                }
+             } while (SDL_PollEvent(&ev));
+         }
+ 
+@@ -406,7 +434,7 @@
+             if (bpp == 2 || bpp == 4)
+                 px = (const uint8_t *)((uintptr_t)s_fb_va + xbox_GetMemoryOffset());
+         }
+-        if (px) {
++        if (px && ren) {
+             if (!tex || bpp != tex_bpp) {
+                 if (tex)
+                     SDL_DestroyTexture(tex);
+@@ -420,7 +448,7 @@
+                 SDL_UpdateTexture(tex, NULL, px, (int)pitch);
+             dirty = 1;
+         }
+-        if (dirty) {
++        if (dirty && ren) {
+             dirty = 0;
+             SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+             SDL_RenderClear(ren);
+@@ -450,6 +478,13 @@
+     fprintf(stderr, "  [FBWIN] %s\n", quit ? "window closed" : "guest returned");
+     fflush(stdout);
+     fflush(stderr);
++    /* The poll thread may be inside a Vulkan present to this window: leave
++     * the window to exit(), which follows, or to the process end. */
++    if (vk) {
++        if (quit)
++            exit(0);
++        return s_guest_rc;
++    }
+ 
+     /* Window and renderer go first, on this thread as AppKit wants. SDL_Quit
+      * is only safe once nothing else uses SDL: the USB and guest threads read
+--- a/src/video/fb_present.c
++++ b/src/video/fb_present.c
+@@ -656,4 +656,11 @@
+         InterlockedExchange(&s_fb_running, 0);
+ }
+ 
++/* The GDI window has a thread of its own, so the guest keeps this one. */
++int xbox_HostWindowMain(int (*guest_main)(void))
++{
++    xbox_FramebufferWindowStart();
++    return guest_main();
++}
++
+ #endif /* _WIN32: POSIX hosts get the SDL2 window in fb_present_sdl.c */
+--- a/src/video/video_player.h
++++ b/src/video/video_player.h
+@@ -68,14 +68,19 @@
+ void xbox_FramebufferWindowSetTitle(const uint16_t *name, int max_chars);
+ void xbox_FramebufferWindowFrameStats(uint32_t draws);
+ 
+-#if !defined(_WIN32)
+ /* POSIX hosts: the framebuffer window needs the process main thread (AppKit
+  * on macOS), so a title that wants it calls this from main() with its boot
+  * sequence. With RECOMP_FB_WINDOW set it opens the window, runs guest_main on
+  * a pthread and pumps events until guest_main returns (its value is returned)
+  * or the window is closed (the process exits). Otherwise, or headless, it
+- * just calls guest_main. */
++ * just calls guest_main. Windows: starts the GDI window (its own thread) and
++ * calls guest_main. */
+ int  xbox_HostWindowMain(int (*guest_main)(void));
++#if !defined(_WIN32)
++/* Call before xbox_HostWindowMain to present with Vulkan instead of
++ * SDL_Renderer (fb_present_sdl.c). */
++void xbox_HostWindowSetVkHook(int (*on_window)(void *sdl_window),
++                              void (*on_resize)(int w, int h));
+ #endif
+ 
+ #endif /* BURNOUT3_VIDEO_PLAYER_H */

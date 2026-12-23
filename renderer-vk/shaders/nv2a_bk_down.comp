@@ -1,0 +1,22 @@
+#version 450
+// Guest writeback when the target is scaled: each guest pixel is the box average of the
+// target pixels whose centres fall inside it (tests/bk_diff.c box()), packed to the guest's
+// 0xAARRGGBB (B G R A bytes) straight into the readback buffer. Any scale, non-uniform too.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform sampler2D src;              // the target, read with texelFetch
+layout(std430, set = 0, binding = 1) writeonly buffer Dst { uint px[]; };
+layout(push_constant) uniform PC { uvec2 src_size, dst_size; } pc;
+
+void main()
+{
+    uvec2 d = gl_GlobalInvocationID.xy;
+    if (any(greaterThanEqual(d, pc.dst_size))) return;
+    vec2 s = vec2(pc.src_size) / vec2(pc.dst_size);
+    uvec2 lo = uvec2(ceil(vec2(d) * s - 0.5));
+    uvec2 hi = min(max(uvec2(ceil(vec2(d + 1u) * s - 0.5)), lo + 1u), pc.src_size);
+    vec4 acc = vec4(0.0);
+    for (uint y = lo.y; y < hi.y; y++)
+        for (uint x = lo.x; x < hi.x; x++) acc += texelFetch(src, ivec2(x, y), 0);
+    acc /= float((hi.x - lo.x) * (hi.y - lo.y));
+    px[d.y * pc.dst_size.x + d.x] = packUnorm4x8(acc.bgra);
+}

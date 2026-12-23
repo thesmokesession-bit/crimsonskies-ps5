@@ -1,0 +1,25 @@
+--- a/src/game/recomp_manual.c
++++ b/src/game/recomp_manual.c
+@@ -21,6 +21,9 @@
+ #include <stdio.h>
+ #include <stdint.h>
+ #include <stddef.h>   /* ptrdiff_t */
++#ifdef CS_RENDERER_VK
++#  include "cs_vk.h"    /* MoviePlayer create/delete -> present fit */
++#endif
+ 
+ /* ── ICALL trace ring buffer ───────────────────────────────── */
+ 
+@@ -95,6 +98,12 @@
+      * if (xbox_va == 0x000ABCDE) return fixed_sub_000ABCDE;
+      */
+ 
++#ifdef CS_RENDERER_VK
++    {
++        recomp_func_t f = cs_vk_movie_hook(xbox_va);
++        if (f) return f;
++    }
++#endif
+     (void)xbox_va;
+     return (recomp_func_t)0;
+ }

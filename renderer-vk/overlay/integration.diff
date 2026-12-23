@@ -1,0 +1,90 @@
+diff -ru a/renderer-vk/integration/cs_vk.c b/renderer-vk/integration/cs_vk.c
+--- a/renderer-vk/integration/cs_vk.c	2026-12-03 03:18:49.189540054 +0000
++++ b/renderer-vk/integration/cs_vk.c	2026-12-03 03:18:49.218962734 +0000
+@@ -6,6 +6,7 @@
+ #include <stdatomic.h>
+ #include "cs_vk.h"
+ #include "nv2a_backend_vk.h"
++#include "overlay/overlay_game.h"   /* the remaster settings menu */
+ 
+ #if !defined(_WIN32) && !defined(__PROSPERO__)
+ #  define CS_VK_SDL 1
+@@ -93,6 +94,7 @@
+     fprintf(stderr, "[VK] %s %ux%u\n", what, s_p.extent.width, s_p.extent.height);
+     cs_vk_register(s_p.extent.width, s_p.extent.height);
+     if (s_classic) cs_vk_set_classic(1);   /* RECOMP_CLASSIC=1 at start */
++    ov_game_init(&s_d, &s_p);              /* after the look is set: the menu shows it */
+ }
+ #endif
+ 
+diff -ru a/renderer-vk/nv2a_vk_present.c b/renderer-vk/nv2a_vk_present.c
+--- a/renderer-vk/nv2a_vk_present.c	2026-12-03 03:18:49.195873525 +0000
++++ b/renderer-vk/nv2a_vk_present.c	2026-12-03 03:18:49.219914858 +0000
+@@ -1,4 +1,5 @@
+ #include "nv2a_vk_present.h"
++#include "overlay/overlay.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -566,6 +567,7 @@
+         cur = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+         wrote = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+     }
++    overlay_draw_ex(cmd, dst, p->extent.width, p->extent.height, cur);   /* the settings menu; nothing while closed */
+     if (readback) {
+         barrier(cmd, dst, cur, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                 wrote, VK_ACCESS_TRANSFER_READ_BIT);
+diff -ru a/xboxrecomp/src/input/controls.c b/xboxrecomp/src/input/controls.c
+--- a/xboxrecomp/src/input/controls.c	2026-12-03 03:18:49.201651553 +0000
++++ b/xboxrecomp/src/input/controls.c	2026-12-03 03:18:49.220590735 +0000
+@@ -3,6 +3,9 @@
+  * See controls.h; the file format is documented in controls.ini.
+  */
+ #include "controls.h"
++#ifdef CS_RENDERER_VK
++int ov_game_blocks_input(void);   /* renderer-vk/overlay/overlay_game.c */
++#endif
+ #include "keyboard.h"
+ #include <math.h>
+ #include <stdio.h>
+@@ -436,6 +439,9 @@
+     }
+     xbox_InputControlsCurve(&out->sThumbLX, &out->sThumbLY, c->curve[0]);
+     xbox_InputControlsCurve(&out->sThumbRX, &out->sThumbRY, c->curve[1]);
++#ifdef CS_RENDERER_VK
++    if (ov_game_blocks_input()) memset(out, 0, sizeof *out);   /* the settings menu has the pad */
++#endif
+ }
+ 
+ int xbox_InputControlsRumble(SDL_GameController *gc, const XBOX_VIBRATION *v)
+@@ -513,6 +519,9 @@
+     xbox_InputMap_KeysResolve(&c->keys, down, &out->Gamepad);
+     if (c->mouse_stick != INPUT_STICK_NONE)
+         mouse_stick(c, &out->Gamepad);
++#ifdef CS_RENDERER_VK
++    if (ov_game_blocks_input()) memset(&out->Gamepad, 0, sizeof out->Gamepad);
++#endif
+     out->dwPacketNumber = ++packet;   /* the title looks for edges */
+     return 1;
+ }
+diff -ru a/xboxrecomp/src/input/keyboard_sdl.c b/xboxrecomp/src/input/keyboard_sdl.c
+--- a/xboxrecomp/src/input/keyboard_sdl.c	2026-12-03 03:18:49.207449224 +0000
++++ b/xboxrecomp/src/input/keyboard_sdl.c	2026-12-03 03:18:49.220924989 +0000
+@@ -134,10 +134,17 @@
+     }
+ }
+ 
++#ifdef CS_RENDERER_VK
++int ov_game_sdl_event(const union SDL_Event *ev);   /* renderer-vk/overlay/overlay_game.c */
++#endif
++
+ void xbox_InputSdlEvent(const SDL_Event *ev)
+ {
+     int vk;
+ 
++#ifdef CS_RENDERER_VK
++    if (ov_game_sdl_event((const union SDL_Event *)ev)) return;   /* the settings menu took it */
++#endif
+     xbox_InputControlsSdlEvent(ev);   /* the mouse as a stick */
+     switch (ev->type) {
+     case SDL_KEYDOWN:

@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "win-mingw-cross",
+      "displayName": "Windows x64, MinGW-w64 cross from Linux/macOS (Vulkan, release)",
+      "toolchainFile": "${sourceDir}/../xboxrecomp/cmake/mingw-w64-x86_64.cmake",
+      "binaryDir": "${sourceDir}/build-win",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CS_RENDERER_VK": "ON",
+        "CS_RELEASE": "ON",
+        "Vulkan_INCLUDE_DIR": "$env{VK_MINGW}/include",
+        "Vulkan_LIBRARY": "$env{VK_MINGW}/lib/libvulkan-1.a",
+        "CMAKE_EXE_LINKER_FLAGS": "-static -static-libgcc"
+      }
+    },
+    {
+      "name": "win-msvc",
+      "displayName": "Windows x64, Visual Studio 2022 (Vulkan from VULKAN_SDK, release)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build-win-msvc",
+      "cacheVariables": {
+        "CS_RENDERER_VK": "ON",
+        "CS_RELEASE": "ON",
+        "CMAKE_C_FLAGS": "/DWIN32 /D_WINDOWS /W3 /std:c17 /experimental:c11atomics /utf-8"
+      }
+    },
+    {
+      "name": "mac-release",
+      "displayName": "macOS arm64 (Vulkan via Homebrew loader + MoltenVK, release)",
+      "binaryDir": "${sourceDir}/build-mac-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CS_RENDERER_VK": "ON",
+        "CS_RELEASE": "ON",
+        "CMAKE_PREFIX_PATH": "/opt/homebrew",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "12.0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+# Game files: never commit these
+*.iso
+*.xiso
+*.xbe
+*.bin
+*.zip
+*.7z
+*.bik
+*.xmv
+*.wma
+*.wav
+*.xwb
+*.tga
+*.dds
+*.bcx
+*.x
+**/dump/
+**/ROM/*
+!**/ROM/README.txt
+**/HD Textures/*
+!**/HD Textures/README.txt
+**/texpack*/
+**/texdump*/
+crimsonskies-recomp/game/*
+!crimsonskies-recomp/game/*.json
+
+# Generated recompiled code (made from your default.xbe by regen.sh)
+crimsonskies-recomp/src/game/recomp/gen/
+
+# Build output, logs, saves
+build*/
+!**/build*.sh
+dist/
+*.log
+saves*/
+*.sav
+radv-shader-cache/
+__pycache__/
+*.pyc
+.DS_Store
+!xboxrecomp/tests/wma_decoder/fixtures/sine.wma
