@@ -159,6 +159,8 @@ set(PS5_WRAPS
     "-Wl,--wrap=abort" "-Wl,--wrap=clock_gettime" "-Wl,--wrap=__assert"
     "-Wl,--wrap=open" "-Wl,--wrap=_open" "-Wl,--wrap=ioctl"
     "-Wl,--wrap=lstat" "-Wl,--wrap=memfd_create"
+    # ps5_update.c: the console refuses close-on-exec on a socket (curl gives up)
+    "-Wl,--wrap=fcntl"
     # ps5-emutls.c: thread-locals without a libkernel call per access
     "-Wl,--wrap=__emutls_get_address"
     # ps5-shm.c: the guest RAM map and its mirrors on direct memory (flexible budget)
@@ -209,7 +211,10 @@ set(PROSPERO_SUPPORT_SOURCES
     "${PS5_PORT_DIR}/ps5-vk.c"
     "${PS5_PORT_DIR}/ps5-shm.c"
     "${PS5_PORT_DIR}/ps5-pad.c"
-    "${PS5_PORT_DIR}/ps5-emutls.c")
+    "${PS5_PORT_DIR}/ps5-emutls.c"
+    # ps5_update*.c: the signed GitHub updater (from the SMW PS5 port)
+    "${PS5_PORT_DIR}/ps5_update.c"
+    "${PS5_PORT_DIR}/ps5_update_sig.c")
 
 # Attached at the end of the root directory, when the target exists. This keeps the
 # project's own CMakeLists (and src/game/CMakeLists.txt) free of PS5 conditionals: the
@@ -220,6 +225,7 @@ function(ps5_vk_wire_target)
     endif()
     target_sources(crimsonskies PRIVATE ${PROSPERO_SUPPORT_SOURCES})
     target_include_directories(crimsonskies PRIVATE "${PS5_PORT_DIR}")
+    target_include_directories(crimsonskies PRIVATE "$ENV{PACBREW}/include")   # curl, minizip (ps5_update.c)
     # xbox_d3d8 is off (no OpenGL), but xboxrecomp.h still includes d3d8_xbox.h, which
     # that target used to put on the path. The header alone (types, no GL).
     target_include_directories(crimsonskies PRIVATE "${PS5_PROJECT_DIR}/../xboxrecomp/src/d3d")

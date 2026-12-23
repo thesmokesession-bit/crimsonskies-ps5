@@ -24,6 +24,7 @@
  * UNVERIFIED: never compiled, never run.
  */
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdint.h>
@@ -127,21 +128,47 @@ static void rom_note_path(const char* rel, int dir)
 static int rom_cmp(const void* a, const void* b) { return strcmp(*(char* const*)a, *(char* const*)b); }
 
 static unsigned char g_rom_buf[1 << 20];
-static int rom_copy(FILE* in, off_t at, unsigned long long size, const char* to)
+static double g_rom_rd_s, g_rom_wr_s, g_rom_mb;   /* time in read() and write(), for rom-import.log */
+static double rom_now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
+static int rom_copy(const char* from, off_t at, unsigned long long size, const char* to)
 {
-	FILE* out = fopen(to, "wb");
-	if (!out) return -1;
-	if (in && fseeko(in, at, SEEK_SET) != 0) { fclose(out); return -1; }
+	/* open()/pread()/write() in 1 MiB blocks: PS5 stdio to the title folder ran at
+	   2.4 MB/s on the base console (cp: 16 MB/s) */
+	/* open() both ends: fileno() of a PS5 stdio FILE is not a kernel fd (-32767) */
+	int fd = open(from, O_RDONLY);
+	int out = fd < 0 ? -1 : open(to, O_WRONLY | O_CREAT | O_TRUNC, 0777);
+	const char* step = "open";
+	if (out < 0) goto fail;
 	while (size > 0) {
 		size_t want = size > sizeof g_rom_buf ? sizeof g_rom_buf : (size_t)size;
-		if (fread(g_rom_buf, 1, want, in) != want || fwrite(g_rom_buf, 1, want, out) != want) { fclose(out); return -1; }
-		size -= want;
+		double t0 = rom_now();
+		ssize_t n = pread(fd, g_rom_buf, want, at);
+		g_rom_rd_s += rom_now() - t0;
+		step = "read";
+		if (n <= 0) goto fail;
+		t0 = rom_now();
+		for (ssize_t w = 0, k; w < n; w += k) {   /* write() may take less than asked */
+			k = write(out, g_rom_buf + w, (size_t)(n - w));
+			step = "write";
+			if (k <= 0) goto fail;
+		}
+		g_rom_wr_s += rom_now() - t0;
+		g_rom_mb += n / 1048576.0;
+		at += n;
+		size -= (unsigned long long)n;
 	}
-	return fclose(out);
+	close(fd);
+	return close(out);
+fail:
+	if (g_rom_log) { fprintf(g_rom_log, "  %s failed for %s (fd %d): %s\n", step, to, fd, strerror(errno)); fflush(g_rom_log); }
+	if (out >= 0) close(out);
+	if (fd >= 0) close(fd);
+	return -1;
 }
 
 /* --- XDVDFS: the Xbox disc file system ------------------------------------- */
 static off_t g_xiso_base;
+static const char* g_xiso_path;
 static int g_rom_files;
 /* One directory's entries. They form a binary tree but also lie packed in each 2048-byte
    sector, so a linear walk per sector reads all of them (as xboxrecomp tools/xiso does):
@@ -171,12 +198,12 @@ static int xiso_dir(FILE* f, uint32_t sector, uint32_t size, const char* dst, co
 				rom_note_path(r2, 1);
 				if (len && xiso_dir(f, start, len, to, r2, depth + 1)) goto out;
 			} else {
-				if (rom_copy(f, g_xiso_base + (off_t)start * 2048, len, to) != 0) {
+				if (rom_copy(g_xiso_path, g_xiso_base + (off_t)start * 2048, len, to) != 0) {
 					if (g_rom_log) fprintf(g_rom_log, "write failed: %s\n", to);
 					goto out;
 				}
 				rom_note_path(r2, 0);
-				if (++g_rom_files % 25 == 0 && g_rom_log) { fprintf(g_rom_log, "  %d files\n", g_rom_files); fflush(g_rom_log); }
+				if (++g_rom_files % 25 == 0 && g_rom_log) { fprintf(g_rom_log, "  %d files, %.0f MB, read %.1f s, write %.1f s\n", g_rom_files, g_rom_mb, g_rom_rd_s, g_rom_wr_s); fflush(g_rom_log); }
 			}
 		}
 	}
@@ -191,6 +218,7 @@ static int xiso_extract(const char* iso, const char* dst)
 	static const off_t bases[] = { 0, 0xFD90, 0x30600, 0xFD90000, 0x18300000, 0x2080000 };
 	FILE* f = fopen(iso, "rb");
 	unsigned char vd[0x1C];
+	g_xiso_path = iso;
 	if (!f) return -2;
 	for (size_t i = 0; i < sizeof bases / sizeof bases[0]; i++) {
 		if (fseeko(f, bases[i] + 0x10000, SEEK_SET) != 0 || fread(vd, 1, sizeof vd, f) != sizeof vd) continue;
@@ -226,12 +254,10 @@ static int rom_copy_tree(const char* src, const char* dst, const char* rel)
 			if (rom_copy_tree(s, t, r2)) { closedir(d); return -1; }
 			continue;
 		}
-		FILE* in = fopen(s, "rb");
-		int r = in ? rom_copy(in, 0, (unsigned long long)st.st_size, t) : -1;
-		if (in) fclose(in);
+		int r = rom_copy(s, 0, (unsigned long long)st.st_size, t);
 		if (r) { closedir(d); return -1; }
 		rom_note_path(r2, 0);
-		if (++g_rom_files % 25 == 0 && g_rom_log) { fprintf(g_rom_log, "  %d files\n", g_rom_files); fflush(g_rom_log); }
+		if (++g_rom_files % 25 == 0 && g_rom_log) { fprintf(g_rom_log, "  %d files, %.0f MB, read %.1f s, write %.1f s\n", g_rom_files, g_rom_mb, g_rom_rd_s, g_rom_wr_s); fflush(g_rom_log); }
 	}
 	closedir(d);
 	return 0;
@@ -330,7 +356,7 @@ static void rom_import(void)
 	snprintf(dump, sizeof dump, "%s/dump", title);
 	snprintf(part, sizeof part, "%s/dump.part", title);
 	if (g_rom_log) fprintf(g_rom_log, "first boot: building %s from %s\n", dump, src);
-	rom_say("First boot: building the game from your ROM. This takes a few minutes. Please wait.");
+	rom_say("First boot: building the game from your ROM. This can take up to 20 minutes. Please wait.");
 	mkdir(part, 0777);
 	int r = iso ? xiso_extract(src, part) : rom_copy_tree(src, part, "dump");
 	if (r == -2) {
@@ -526,6 +552,18 @@ static void ps5_console_environment(void)
 	setenv("RECOMP_RENDERER", "vk", 0);
 	setenv("RECOMP_AC97_READY", "1", 0);   /* every Mac run sets it (run-headless.sh) */
 	setenv("RECOMP_SKIP_INTROS", "1", 0);  /* instant start, as a PC release (cs_qol.c); settings.ini skip_intros = 0 wins */
+	{	/* the tuned console settings every RC sweep ran with (21 missions at ~60 fps on the Pro);
+		   they lived only in the test env.txt, so a player without one got 30 fps (base PS5 1.0.0 test) */
+		static const char* const kv[][2] = {
+			{ "NV2A_TEX_CACHE_MB", "1024" }, { "CS_FPS_CAP", "0" }, { "RECOMP_RENDER_SCALE", "1.0" },
+			{ "RECOMP_NOP_RECHECK_MS", "5" }, { "RECOMP_NOP_BLIND_MS", "10" }, { "NV2A_VK_RECORD_THREAD", "2" },
+			{ "NV2A_VK_WB_DEFER", "3" }, { "NV2A_VK_SYNC_SEG", "0" }, { "NV2A_VK_WT", "1" },
+			{ "RECOMP_GUEST_IDLE_WORKER", "1" }, { "RECOMP_WAIT_IDLE_STRETCH", "4" }, { "NV2A_VK_MIP_MIN", "64" },
+			{ "NV2A_VK_GPU_MIPS", "1" }, { "RECOMP_HLE", "1" }, { "RECOMP_HLE_TEXTRING", "1" },
+			{ "CS_PB_SIZE", "0x200000" }, { "RECOMP_IRQ_SAFE_FORCE", "1" },
+		};
+		for (size_t i = 0; i < sizeof kv / sizeof kv[0]; i++) setenv(kv[i][0], kv[i][1], 0);
+	}
 	{	/* a mission start relaunches the title (kernel_bridge.c kernel_relaunch) */
 		static char rf[600];
 		FILE *f;

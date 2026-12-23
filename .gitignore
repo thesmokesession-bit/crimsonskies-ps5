@@ -39,3 +39,9 @@ __pycache__/
 *.pyc
 .DS_Store
 !xboxrecomp/tests/wma_decoder/fixtures/sine.wma
+
+# Release signing key: never commit (only ps5/update-key.pub, the public half, is in the repo)
+*.key
+keys/
+*.pem
+!**/update-key.pub
