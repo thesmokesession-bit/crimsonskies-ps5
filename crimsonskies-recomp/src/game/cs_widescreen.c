@@ -18,7 +18,7 @@
 
 static float g_s;          /* 0 = not read yet */
 static int g_w, g_h;
-static int g_world2d;      /* > 0 while GunSight / CockpitUI draw: leave their 2D alone */
+static int g_world2d;      /* > 0 while GunSight / CockpitUI draw: squeeze each draw about its own centre */
 static volatile int g_classic;   /* cs_ws_set_classic: stock now, widescreen again after */
 
 /* renderer-vk's classic look (cs_vk_set_classic): every hook behaves stock while
@@ -136,7 +136,7 @@ void sub_001FFA10(void)
     float lo = 1e9f, hi = -1e9f, a = -1.f;
     int fmv = ret == WS_FMV_RET;
     uint32_t rt = ws_rt();
-    if (ws_s() != 1.f && !g_world2d && ret != WS_TURBO_RET && (!rt || ws_rt_w(rt) >= 640)
+    if (ws_s() != 1.f && ret != WS_TURBO_RET && (!rt || ws_rt_w(rt) >= 640)
         && n && n <= WS_MAXV && st >= 16) {
         for (i = 0; i < n; i++) {
             float x = MEMF(p + i * st);
@@ -145,7 +145,26 @@ void sub_001FFA10(void)
             lo = x < lo ? x : lo;
             hi = x > hi ? x : hi;
         }
-        if (i == n)
+        /* GunSight/CockpitUI: their sprites sit where the squeezed VP matrix puts them,
+           but are sized in pixels (the dials are 128x128 squares, the sight 64x64), so
+           each draw is squeezed about its own centre: same place, right shape
+           (base PS5 16:9 log 2026-12-22; before, the dials read 1.31:1). A draw inside the
+           last one it fits in (the ammo digits on their dial) shares that one's centre, so
+           a gauge and the parts drawn on it shrink as one piece.
+           ponytail: last-container only; nested gauges drawn out of order would split. */
+        if (i == n && g_world2d) {
+            static float plo = 1.f, phi = -1.f, pylo, pyhi;
+            float ylo = 1e9f, yhi = -1e9f, y;
+            for (i = 0; i < n; i++) {
+                y = MEMF(p + i * st + 4);
+                ylo = y < ylo ? y : ylo;
+                yhi = y > yhi ? y : yhi;
+            }
+            if (lo >= plo - 1.f && hi <= phi + 1.f && ylo >= pylo - 1.f && yhi <= pyhi + 1.f)
+                a = (plo + phi) * 0.5f;
+            else
+                a = (lo + hi) * 0.5f, plo = lo, phi = hi, pylo = ylo, pyhi = yhi;
+        } else if (i == n)
             a = ws_anchor(lo, hi, fmv);
     }
     /* Movies zoom by default: full width, y scaled about the centre by the same
@@ -164,11 +183,11 @@ void sub_001FFA10(void)
         static uint32_t seen[64][2]; static unsigned ns; static int on = -1;
         unsigned k;
         if (on < 0) on = getenv("RECOMP_ASPECT_LOG") && *getenv("RECOMP_ASPECT_LOG") == '3';
-        for (k = 0; on && k < ns && (seen[k][0] != ret || seen[k][1] != rt); k++) {}
+        for (k = 0; on && k < ns && (seen[k][0] != ret || seen[k][1] != (rt ^ (uint32_t)g_world2d)); k++) {}
         if (on && k == ns && ns < 64) {
-            seen[ns][0] = ret; seen[ns++][1] = rt;
-            fprintf(stderr, "[WS] caller ret=%08X rt=%08X data=%08X w=%u n=%u st=%u rhw0=%.2f anchor=%.0f xy",
-                    ret, rt, rt ? MEM32(rt + 4) : 0, rt ? ws_rt_w(rt) : 0, n, st, n ? MEMF(p + 0xC) : 0.f, a);
+            seen[ns][0] = ret; seen[ns++][1] = rt ^ (uint32_t)g_world2d;
+            fprintf(stderr, "[WS] caller ret=%08X rt=%08X data=%08X w=%u n=%u st=%u prim=%u world2d=%d rhw0=%.2f anchor=%.0f xy",
+                    ret, rt, rt ? MEM32(rt + 4) : 0, rt ? ws_rt_w(rt) : 0, n, st, MEM32(g_esp + 4), g_world2d, n ? MEMF(p + 0xC) : 0.f, a);
             for (i = 0; i < n && i < 4; i++)
                 fprintf(stderr, " (%.1f,%.1f)", MEMF(p + i * st), MEMF(p + i * st + 4));
             fputc('\n', stderr);

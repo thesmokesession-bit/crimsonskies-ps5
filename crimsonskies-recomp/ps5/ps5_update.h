@@ -3,7 +3,7 @@
 /* This build's version.  Bump it for every release; the GitHub tag must be
  * v<CS_VERSION> and the release ZIP CrimsonSkies-PS5-<CS_VERSION>.zip. */
 #ifndef CS_VERSION
-#define CS_VERSION "1.0.0"
+#define CS_VERSION "1.0.1"
 #endif
 
 /* Start the PS5 auto-updater.  It checks for a newer signed GitHub release once
