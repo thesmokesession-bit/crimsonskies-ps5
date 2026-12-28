@@ -27,6 +27,8 @@ int scePadReadState(int32_t h, void *out)
 	s->left_x = s->left_y = s->right_x = s->right_y = 128;
 	return 0;
 }
+static uint8_t motor[8][2];
+int scePadSetVibration(int32_t h, const void *v) { memcpy(motor[h - 10], v, 2); return 0; }
 int ov_game_blocks_input(void) { return blocked; }
 
 static int a_held(unsigned port)   /* -1 = no pad */
@@ -64,7 +66,12 @@ int main(void)
 	/* the settings menu puts every port at rest; it reads player 1 only */
 	held[7] = CROSS; blocked = 1; assert(a_held(1) == 0);
 	uint32_t b; assert(ps5_pad_buttons(&b) && b == 0);
-	blocked = 0; assert(a_held(1) == 1);
+	blocked = 0; assert(ps5_pad_buttons(&b) && a_held(1) == 1);
+
+	/* rumble reaches the port's own controller, and the menu stops it */
+	assert(ps5_pad_rumble(1, 0xFFFF, 0x8000) && motor[7][0] == 255 && motor[7][1] == 128 && !motor[1][0]);
+	assert(!ps5_pad_rumble(3, 1, 1) && !ps5_pad_rumble(4, 1, 1));
+	blocked = 1; ps5_pad_buttons(&b); assert(!motor[7][0] && !motor[7][1]);
 
 	puts("PASS: ps5-pad.c port assignment");
 	return 0;

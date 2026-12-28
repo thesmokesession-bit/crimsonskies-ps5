@@ -177,27 +177,39 @@ static int read_pad(unsigned port, struct pad_sample *sp)
    ps5_pad_buttons at ~120 Hz, which turns it off after ~30 ms). No-op without
    scePadSetVibration or a pad. */
 static uint64_t s_vib_off_us;
-static void vibrate(uint8_t small)
+static int vibrate(unsigned port, uint8_t large, uint8_t small)
 {
-	struct { uint8_t large, small; } v = { 0, small };
+	struct { uint8_t large, small; } v = { large, small };
+	int ok = 0;
 	pthread_mutex_lock(&s_lock);
-	if (scePadSetVibration && s_port[0].handle >= 0) scePadSetVibration(s_port[0].handle, &v);
+	if (scePadSetVibration && s_port[port].handle >= 0) ok = scePadSetVibration(s_port[port].handle, &v) >= 0;
 	pthread_mutex_unlock(&s_lock);
+	return ok;
 }
-void ps5_pad_haptic_tick(void) { if (!scePadSetVibration) return; vibrate(90); s_vib_off_us = now_us() + 30000; }
-static void haptic_off_due(void) { if (s_vib_off_us && now_us() >= s_vib_off_us) { s_vib_off_us = 0; vibrate(0); } }
+/* The game's rumble (xinput_device.c), Xbox motor speeds 0..65535. 1 = the pad took it. */
+int ps5_pad_rumble(unsigned port, unsigned left, unsigned right)
+{
+	return port < PORTS && vibrate(port, (uint8_t)(left >> 8), (uint8_t)(right >> 8));
+}
+void ps5_pad_haptic_tick(void) { if (!scePadSetVibration) return; vibrate(0, 0, 90); s_vib_off_us = now_us() + 30000; }
+static void haptic_off_due(void) { if (s_vib_off_us && now_us() >= s_vib_off_us) { s_vib_off_us = 0; vibrate(0, 0, 0); } }
+
+int ov_game_blocks_input(void);   /* the settings menu is up: the game sees a pad at rest */
 
 /* Player 1's raw buttons for the settings menu (renderer-vk/overlay/overlay_game.c); 0 = no pad. */
 int ps5_pad_buttons(uint32_t *buttons)
 {
 	struct pad_sample s;
+	static int was;
+	int menu = ov_game_blocks_input();
+	if (menu && !was)   /* the menu pauses the game, which then cannot stop its own rumble */
+		for (unsigned p = 0; p < PORTS; p++) vibrate(p, 0, 0);
+	was = menu;
 	if (!read_pad(0, &s)) return 0;
 	*buttons = s.buttons & INTERCEPTED ? 0 : s.buttons;
 	haptic_off_due();
 	return 1;
 }
-
-int ov_game_blocks_input(void);   /* the settings menu is up: the game sees a pad at rest */
 
 /* 1 = a controller is on for this port. The USB model asks before it plugs in pads 2..4. */
 int ps5_pad_connected(unsigned port)
