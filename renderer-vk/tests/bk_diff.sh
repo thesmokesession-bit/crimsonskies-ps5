@@ -72,6 +72,21 @@ if [ "$1" = wclip ]; then      # window clip: cpu vs the hand-drawn rects (1 and
   [ $f = 0 ] && echo BK_WCLIP_OK
   exit $f
 fi
+if [ "$1" = split ]; then      # split screen (two and four views of one surface): cpu vs vk native, 4x and 6x4.5
+  f=0
+  for s in split split4; do
+    RECOMP_RASTER_THREADS=1 $B $s cpu /tmp/bk_cpu_$s.bin >/dev/null 2>&1 || exit 1
+    $B $s vk /tmp/bk_vk_$s.bin >/dev/null 2>&1 || exit 1
+    $B cmp $s-native /tmp/bk_cpu_$s.bin /tmp/bk_vk_$s.bin >/tmp/bk_split.out || f=1; grep -v _OK /tmp/bk_split.out
+    for wh in 384:256 576:288; do
+      RECOMP_RASTER_THREADS=1 BK_CPU_W=${wh%:*} BK_CPU_H=${wh#*:} BK_HI=/tmp/bk_cpuhi_$s.bin $B $s cpu /tmp/unused.bin >/dev/null 2>&1 || exit 1
+      NV2A_RENDER_W=${wh%:*} NV2A_RENDER_H=${wh#*:} BK_HI=/tmp/bk_hi_$s.bin $B $s vk /tmp/bk_vks_$s.bin >/dev/null 2>&1 || exit 1
+      $B scmp $s /tmp/bk_cpu_$s.bin /tmp/bk_cpuhi_$s.bin /tmp/bk_hi_$s.bin /tmp/bk_vk_$s.bin >/tmp/bk_split.out 2>/dev/null || f=1; grep -v info /tmp/bk_split.out
+    done
+  done
+  [ $f = 0 ] && echo BK_SPLIT_OK
+  exit $f
+fi
 if [ "$1" = rtt ]; then        # render target as texture: cpu vs vk native; 4x and 6x4.5 vs the cpu at that size, sharper than guest memory
   f=0
   RECOMP_RASTER_THREADS=1 $B rtt cpu /tmp/bk_cpu_rtt.bin >/dev/null 2>&1 || exit 1

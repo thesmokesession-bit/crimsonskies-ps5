@@ -35,12 +35,16 @@
  * size the title thinks it renders at (e.g. 640x480). */
 typedef struct {
     uint32_t color_va;          /* guest address of pixel (0,0) */
-    uint32_t width, height;     /* clip rectangle size, real pixels */
+    uint32_t width, height;     /* real pixels: the surface clip, or the whole surface when
+                                   the clip is a view inside it (clip_w below) */
     uint32_t pitch;             /* bytes per row */
     uint32_t bytes_per_pixel;   /* 2 or 4 */
     uint32_t aa_sx, aa_sy;      /* 1 or 2 each */
     uint32_t swizzled;          /* SURFACE_FORMAT type 2: pixels in Morton order, as a
                                    swizzled texture of width x height (render to texture) */
+    /* Appended: SET_SURFACE_CLIP when it is a part of the surface (a split-screen
+     * view): draws and clears touch only this rectangle. clip_w 0: all of it. */
+    uint32_t clip_x, clip_y, clip_w, clip_h;
 } Nv2aSurface;
 
 /* A texture as the title programmed it. uv in Nv2aVertex are in texels. */

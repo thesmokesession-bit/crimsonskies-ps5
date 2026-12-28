@@ -631,10 +631,18 @@ static int gfx_lighting(void)
     return gfx_on(NV2A_GFX_PPL) > 0.0f || gfx_on(NV2A_GFX_SPECULAR) > 0.0f || gfx_on(NV2A_GFX_AMBIENT) > 0.0f;
 }
 
+/* > 0: a 3D view covering part of the screen was drawn this frame or the last one. The
+   scene effects below know one camera over the whole target, so a split screen has none. */
+static int s_split_view;
+
 /* vk_draw, after ensure_target: is this the first draw after the 3D scene? */
 static int gfx_scene_due(const Nv2aSurface *s, const Nv2aBatch *b)
 {
     const Nv2aRenderState *rs = b->state;
+    if (s->clip_w && rs && rs->depth_test_enable
+        && (s->clip_w == s->width || s->clip_h == s->height
+            || (s->clip_w * 2 == s->width && s->clip_h * 2 == s->height)))
+        s_split_view = 2;
     if (b->extra && b->count) {                        /* a water batch: position, no normal */
         const float *n = b->extra[0].nrm, *w = b->extra[0].wpos;
         if (n[0] == 0.0f && n[1] == 0.0f && n[2] == 0.0f && (w[0] != 0.0f || w[1] != 0.0f || w[2] != 0.0f)) {
@@ -691,7 +699,7 @@ cam_done:
             }
         }
     }
-    if (gx.done || s->swizzled) return 0;
+    if (gx.done || s->swizzled || s_split_view) return 0;
     if (rs && rs->depth_test_enable) { gx.z_va = s->color_va; return 0; }
     return gx.z_va && gx.z_va == s->color_va;
 }
@@ -701,6 +709,7 @@ static void gfx_flip(void)
 {
     int lit = gfx_lighting(), k;
     gx.z_va = 0; gx.done = 0; s_fill_ok = 0; s_fill_drawn_va = 0;
+    if (s_split_view) s_split_view--;
     if (gx.have_vp) {                                  /* the far plane: zn = 1 */
         float a, b;
         gfx_zab(&a, &b);
