@@ -190,6 +190,7 @@ static int s_device_hc;
  * 1-4). Which slot XAPI gives a pad is decided by its port: see OHCI_PORTS. */
 static unsigned s_ndp = OHCI_PORTS;
 static int s_npads = 1;          /* RECOMP_USB_PADS */
+static int s_pads_auto;          /* RECOMP_USB_PADS=auto: plug a pad once the host has it */
 static int s_enabled;
 static int s_trace;
 
@@ -1240,10 +1241,17 @@ static DWORD WINAPI ohci_thread(LPVOID unused)
         /* More pads, one at a time: each arrives after the previous one is
          * configured, on the next port, so the driver enumerates them in
          * turn and there is only ever one device at the default address.
-         * RECOMP_USB_PADS sets how many (1-4). */
+         * RECOMP_USB_PADS sets how many (1-4); with "auto" each one waits
+         * until the host has a controller for it, so a title never sees a
+         * second player who is not there. A pad stays plugged after that, as
+         * the first one does: with its controller off it reports nothing
+         * pressed. */
         if (plugged && s_plugged_pads < s_npads
             && usb_gamepad_configured(s_plugged_pads - 1)) {
-            if (++settle > 50) {                 /* ~1 s after the last */
+            if (++settle > 50 && s_pads_auto
+                && !xbox_InputIsConnected((DWORD)s_plugged_pads))
+                settle = 0;                      /* ask again in 50 passes */
+            if (settle > 50) {                   /* 50 passes after the last */
                 unsigned port = (first_port + (unsigned)s_plugged_pads) % s_ndp;
                 hc->reg[(HcRhPortStatus1 + port * 4) / 4] |= PORT_CCS | PORT_CSC;
                 hc->reg[HcInterruptStatus / 4] |= INTR_RHSC;
@@ -1473,6 +1481,8 @@ void xbox_OhciInit(void)
         if (padspec) {
             int n = atoi(padspec);
             if (n >= 1 && n <= USB_GAMEPAD_MAX) s_npads = n;
+            s_pads_auto = strcmp(padspec, "auto") == 0;
+            if (s_pads_auto) s_npads = (int)s_ndp;   /* as many as there are ports */
         }
         if ((unsigned)s_npads > s_ndp)
             s_ndp = (unsigned)s_npads;      /* a port for every pad */

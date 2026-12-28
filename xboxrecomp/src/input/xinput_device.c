@@ -397,6 +397,13 @@ BOOL xbox_InputIsConnected(DWORD dwPort)
 
     if (dwPort >= XBOX_MAX_CONTROLLERS)
         return FALSE;
+#ifdef __PROSPERO__
+    {
+        extern int ps5_pad_connected(unsigned port);
+        if (ps5_pad_connected(dwPort))
+            return TRUE;
+    }
+#endif
     update_controllers();
     SDL_LockJoysticks();
     connected = controller_for_port_locked(dwPort) != NULL;
