@@ -1609,7 +1609,7 @@ static void write_to_guest(Slot *sl, const void *m)   /* m: the slot's readback 
     g.st.writebacks++;
 }
 
-static void clear_ds(VkImageAspectFlags aspects, uint32_t zstencil);
+static void clear_ds(VkImageAspectFlags aspects, uint32_t zstencil, VkRect2D rect);
 
 static void begin_frame(void)
 {
@@ -1649,7 +1649,7 @@ static void begin_frame(void)
     g.scissored = 0;
     g.bound = VK_NULL_HANDLE;
     if (g.zclear) {                             /* a depth image new to its zeta surface */
-        clear_ds(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT, 0xFFFFFF00u);
+        clear_ds(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT, 0xFFFFFF00u, sc);
         g.zclear = 0;
     }
     g.rec = 1;
@@ -1993,15 +1993,37 @@ static int ensure_target(const Nv2aSurface *s)
 
 /* ---- the Nv2aBackend callbacks -------------------------------------------- */
 
+/* Surface pixel edge -> target pixel edge: the first target pixel whose
+   centre lies at or past it (the box-downsample's rule), clamped. */
+static uint32_t wc_edge(int32_t v, uint32_t surf, uint32_t target)
+{
+    double t = ceil((double)v * target / surf - 0.5);
+    return t < 0 ? 0 : t > target ? target : (uint32_t)t;
+}
+
+/* The part of the current target that s draws into: a split-screen view, or all of it. */
+static VkRect2D view_rect(const Nv2aSurface *s)
+{
+    VkRect2D r = { { 0, 0 }, { g.d.width, g.d.height } };
+    if (s->clip_w) {
+        uint32_t x0 = wc_edge((int32_t)s->clip_x, s->width, g.d.width);
+        uint32_t y0 = wc_edge((int32_t)s->clip_y, s->height, g.d.height);
+        r.offset.x = (int32_t)x0; r.offset.y = (int32_t)y0;
+        r.extent.width = wc_edge((int32_t)(s->clip_x + s->clip_w), s->width, g.d.width) - x0;
+        r.extent.height = wc_edge((int32_t)(s->clip_y + s->clip_h), s->height, g.d.height) - y0;
+    }
+    return r;
+}
+
 /* Inside the pass: clear depth (Z24 in the top 24 bits) and/or stencil (low 8). */
-static void clear_ds(VkImageAspectFlags aspects, uint32_t zstencil)
+static void clear_ds(VkImageAspectFlags aspects, uint32_t zstencil, VkRect2D rect)
 {
     VkClearAttachment ca; memset(&ca, 0, sizeof ca);
     ca.aspectMask = aspects;
     ca.clearValue.depthStencil.depth = (float)((double)(zstencil >> 8) / 16777215.0);
     ca.clearValue.depthStencil.stencil = zstencil & 0xFFu;
     VkClearRect cr; memset(&cr, 0, sizeof cr);
-    cr.rect.extent.width = g.d.width; cr.rect.extent.height = g.d.height; cr.layerCount = 1;
+    cr.rect = rect; cr.layerCount = 1;
     vkCmdClearAttachments(g.cmd, 1, &ca, 1, &cr);
 }
 
@@ -2068,12 +2090,13 @@ static void vk_clear(const Nv2aSurface *s, const Nv2aRenderState *rs,
     VkImageAspectFlags a = 0;
     if (!ensure_up() || !ensure_target(s) || !bind_zeta(rs)) return;
     begin_frame();
+    VkRect2D vr = view_rect(s);
     if (flags & 0xF0u)
-        nv2a_vk_cmd_clear(g.cmd, argb, 0, 0, g.d.width, g.d.height);
+        nv2a_vk_cmd_clear(g.cmd, argb, (uint32_t)vr.offset.x, (uint32_t)vr.offset.y, vr.extent.width, vr.extent.height);
     if (!rs || !rs->zeta_va) return;
     if (flags & 0x1u) a |= VK_IMAGE_ASPECT_DEPTH_BIT;
     if (flags & 0x2u) a |= VK_IMAGE_ASPECT_STENCIL_BIT;
-    if (a) clear_ds(a, zstencil);
+    if (a) clear_ds(a, zstencil, vr);
     if (a & VK_IMAGE_ASPECT_STENCIL_BIT) s_fill_ok = s_fill_drawn_va != s->color_va;
 }
 
@@ -3030,17 +3053,10 @@ static VkDescriptorSet rc_set(const Nv2aBatch *b)
     return s;
 }
 
-/* Surface pixel edge -> target pixel edge: the first target pixel whose
-   centre lies at or past it (the box-downsample's rule), clamped. */
-static uint32_t wc_edge(int32_t v, uint32_t surf, uint32_t target)
-{
-    double t = ceil((double)v * target / surf - 0.5);
-    return t < 0 ? 0 : t > target ? target : (uint32_t)t;
-}
-
 /* Window clip (Nv2aRenderState.wclip): one inclusive rect (all 8 slots alike,
    as D3D's single-rect SetScissors leaves them) is a scissor; anything else
-   discards in the fragment shader against pc->wr. */
+   discards in the fragment shader against pc->wr. A split-screen view's scissor
+   (view_rect) applies on top of either. */
 static void wclip_apply(const Nv2aSurface *s, const Nv2aRenderState *rs, BkPush *pc)
 {
     uint32_t mode = rs ? rs->wclip : 0, i, one = 1;
@@ -3053,17 +3069,22 @@ static void wclip_apply(const Nv2aSurface *s, const Nv2aRenderState *rs, BkPush 
         pc->wr[i][1] = wc_edge(r[1], s->height, g.d.height) | wc_edge(r[3], s->height, g.d.height) << 16;
         one &= !memcmp(r, rs->wclip_rect[0], sizeof rs->wclip_rect[0]);
     }
+    VkRect2D vr = view_rect(s);
     if (mode == 1 && one) {
         uint32_t x0 = pc->wr[0][0] & 0xFFFF, x1 = pc->wr[0][0] >> 16;
         uint32_t y0 = pc->wr[0][1] & 0xFFFF, y1 = pc->wr[0][1] >> 16;
+        uint32_t vx = (uint32_t)vr.offset.x, vy = (uint32_t)vr.offset.y;
+        if (x0 < vx) x0 = vx;
+        if (y0 < vy) y0 = vy;
+        if (x1 > vx + vr.extent.width) x1 = vx + vr.extent.width;
+        if (y1 > vy + vr.extent.height) y1 = vy + vr.extent.height;
         VkRect2D sc = { { (int32_t)x0, (int32_t)y0 }, { x1 > x0 ? x1 - x0 : 0, y1 > y0 ? y1 - y0 : 0 } };
         vkCmdSetScissor(g.cmd, 0, 1, &sc);
         g.scissored = 1;
         mode = 0;
-    } else if (g.scissored) {
-        VkRect2D sc = { { 0, 0 }, { g.d.width, g.d.height } };
-        vkCmdSetScissor(g.cmd, 0, 1, &sc);
-        g.scissored = 0;
+    } else if (g.scissored || s->clip_w) {
+        vkCmdSetScissor(g.cmd, 0, 1, &vr);
+        g.scissored = s->clip_w != 0;
     }
     pc->wmode = mode;
 }

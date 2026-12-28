@@ -578,6 +578,7 @@ static void ps5_console_environment(void)
 		}
 	}
 	setenv("RECOMP_USB", "1", 0);          /* the title polls its pad through the USB model */
+	setenv("RECOMP_USB_PADS", "auto", 0);  /* split screen: pads 2..4 arrive when their controllers do (ps5-pad.c) */
 	setenv("RECOMP_ASPECT", "auto", 0);    /* full-screen widescreen (the TV's shape), movies pillarboxed */
 	if (!getenv("NV2A_TEX_PACK")) {   /* HD textures (choose_pack_dir); missing files keep the original */
 		const char* pk = choose_pack_dir();

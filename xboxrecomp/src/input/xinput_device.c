@@ -378,6 +378,13 @@ DWORD xbox_InputSetState(DWORD dwPort, const XBOX_VIBRATION *pVibration)
     if (dwPort >= XBOX_MAX_CONTROLLERS || !pVibration)
         return ERROR_DEVICE_NOT_CONNECTED;
 
+#ifdef __PROSPERO__
+    {
+        extern int ps5_pad_rumble(unsigned port, unsigned left, unsigned right);
+        if (ps5_pad_rumble(dwPort, pVibration->wLeftMotorSpeed, pVibration->wRightMotorSpeed))
+            return ERROR_SUCCESS;
+    }
+#endif
     update_controllers();
     SDL_LockJoysticks();
     SDL_GameController *c = controller_for_port_locked(dwPort);
@@ -397,6 +404,13 @@ BOOL xbox_InputIsConnected(DWORD dwPort)
 
     if (dwPort >= XBOX_MAX_CONTROLLERS)
         return FALSE;
+#ifdef __PROSPERO__
+    {
+        extern int ps5_pad_connected(unsigned port);
+        if (ps5_pad_connected(dwPort))
+            return TRUE;
+    }
+#endif
     update_controllers();
     SDL_LockJoysticks();
     connected = controller_for_port_locked(dwPort) != NULL;

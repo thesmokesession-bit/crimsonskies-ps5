@@ -236,6 +236,32 @@ static void scene_wclip(void)
     m(0x02B4, 0); wc_rect(0, WD); scene_untex();
     wc_rect(0, full);                                         /* D3D's reset: the whole surface */
 }
+/* Split screen: views of one surface, each under its own SET_SURFACE_CLIP with its own
+   clear, then a full-surface draw over them (the HUD), as Crimson Skies' two-player
+   arena does. `split` is two halves, `split4` four quarters. The triangles cross the
+   views' edges, and a window clip reaching out of the last view must not widen it. */
+static void split_clip(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
+{
+    m(0x0200, x | w << 16); m(0x0204, y | h << 16);
+}
+static void scene_split(uint32_t cols)
+{
+    static const uint32_t bg[4] = { 0xFF603010u, 0xFF105060u, 0xFF306010u, 0xFF501060u };
+    const float hud[3][2] = { { -0.2f, 0.3f }, { 0.2f, 0.3f }, { 0.0f, -0.3f } };
+    const uint32_t white[3] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu };
+    const int wide[4] = { 8, 20, 80, 56 }, full[4] = { 0, 0, (int)SW, (int)SH };
+    uint32_t v, n = 100, w = g_w / cols, h = g_h / 2;
+    for (v = 0; v < 2 * cols; v++) {
+        split_clip(v % cols * w, v / cols * h, w, h);
+        m(0x1D90, bg[v]);
+        m(0x1D94, 0xF3);
+        scene_untex();
+    }
+    m(0x02B4, 0); wc_rect(0, wide); wc_quad(&n, 0.0f, 0xFFC0C020u);
+    wc_rect(0, full);
+    split_clip(0, 0, g_w, g_h);
+    tri(120, hud, white, NULL);
+}
 static int in_r(const int r[4], uint32_t x, uint32_t y)
 {
     return (int)x >= r[0] && (int)x < r[2] && (int)y >= r[1] && (int)y < r[3];
@@ -977,6 +1003,8 @@ static int run(const char *scn, const char *engine, const char *out)
     else if (!strcmp(scn, "rc")) scene_rc(0);
     else if (!strcmp(scn, "rc3")) scene_rc(1);
     else if (!strcmp(scn, "wclip")) scene_wclip();
+    else if (!strcmp(scn, "split")) scene_split(1);
+    else if (!strcmp(scn, "split4")) scene_split(2);
     else { fprintf(stderr, "unknown scenario %s\n", scn); return 2; }
     m(0x0130, 0);                         /* end of frame: present_sync, present, flip */
     if (!strcmp(scn, "texcache")) {

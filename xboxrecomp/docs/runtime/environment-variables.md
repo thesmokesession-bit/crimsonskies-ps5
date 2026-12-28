@@ -168,7 +168,7 @@ See [xbox_input](../../src/input/README.md).
 | `RECOMP_INPUT_DIAG` | off | Reports whether the input chain is wired. | `usb_gamepad.c` |
 | `RECOMP_RUMBLE` | on | `0` turns rumble off. | `ohci.c` |
 | `RECOMP_USB` | off | Enables the USB controller model. | `ohci.c` |
-| `RECOMP_USB_PADS=1..4` | 1 | Number of pads plugged. | `ohci.c` |
+| `RECOMP_USB_PADS=1..4\|auto` | 1 | Number of pads plugged. `auto`: pads 2-4 are plugged in when the host first has a controller for them. | `ohci.c` |
 | `RECOMP_USB_PORT=0..3` | 2 with four ports | Root port the pad appears on. | `ohci.c` |
 | `RECOMP_USB_HC`, `RECOMP_USB_NDP` | model default | Host-controller selection and port count. | `ohci.c` |
 | `RECOMP_USB_TRACE`, `RECOMP_USB_STATS` | off | Controller trace; completions every 5 s. | `ohci.c` |

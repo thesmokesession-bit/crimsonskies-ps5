@@ -965,6 +965,43 @@ static int backend_draws(void)
     return s_backend && s_backend->draw;
 }
 
+/* A title draws a split screen by moving SET_SURFACE_CLIP over one colour surface
+ * (Crimson Skies: 1280x240+0+0, then 1280x240+0+240, then the HUD at 1280x480).
+ * Taken as the surface's size, each clip was a target of its own that no flip ever
+ * showed. So remember how far each linear surface has been seen to reach, and hand
+ * a smaller clip over as a view of that surface. An extent nobody reached for 30
+ * flips is forgotten: the memory may hold something smaller now. */
+static void surface_view(Nv2aSurface *out)
+{
+    static struct { uint32_t va, pitch, bpp, w, h, flip; } seen[8];
+    static unsigned next;
+    uint32_t w = s_gpu.clip_x + s_gpu.clip_w, h = s_gpu.clip_y + s_gpu.clip_h;
+    unsigned i;
+
+    out->clip_x = out->clip_y = out->clip_w = out->clip_h = 0;
+    if (!out->color_va || out->swizzled || !s_gpu.clip_w || !s_gpu.clip_h)
+        return;
+    for (i = 0; i < 8; i++)
+        if (seen[i].va == out->color_va && seen[i].pitch == out->pitch && seen[i].bpp == out->bytes_per_pixel)
+            break;
+    if (i == 8) {
+        i = next++ % 8;
+        seen[i].va = out->color_va; seen[i].pitch = out->pitch; seen[i].bpp = out->bytes_per_pixel;
+        seen[i].w = seen[i].h = 0;
+    } else if (s_gpu.flips - seen[i].flip > 30) {
+        seen[i].w = seen[i].h = 0;
+    }
+    if (w > seen[i].w) seen[i].w = w;
+    if (h > seen[i].h) seen[i].h = h;
+    if (w == seen[i].w && h == seen[i].h)
+        seen[i].flip = s_gpu.flips;
+    if (s_gpu.clip_w == seen[i].w && s_gpu.clip_h == seen[i].h)
+        return;
+    out->width  = seen[i].w;    out->height = seen[i].h;
+    out->clip_x = s_gpu.clip_x; out->clip_y = s_gpu.clip_y;
+    out->clip_w = s_gpu.clip_w; out->clip_h = s_gpu.clip_h;
+}
+
 static void current_surface(Nv2aSurface *out)
 {
     /* Colour offset 0 is no colour surface (a depth-only pass: Crimson Skies'
@@ -995,6 +1032,7 @@ static void current_surface(Nv2aSurface *out)
     out->aa_sx           = s_gpu.aa_sx > 1.5f ? 2 : 1;
     out->aa_sy           = s_gpu.aa_sy > 1.5f ? 2 : 1;
     out->swizzled        = ((s_gpu.format >> 8) & 0xF) == 2;
+    surface_view(out);
 }
 
 /* Render state in the NV2A's own values, gathered from what the executor
